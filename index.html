@@ -1,0 +1,1371 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M/S ANAND SEEDS - Delivery Challan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        :root {
+            --maroon: #8B1A1A;
+            --maroon-dark: #681212;
+            --maroon-light: #fdf2f2;
+        }
+        .text-maroon { color: var(--maroon); }
+        .bg-maroon { background-color: var(--maroon); }
+        .bg-maroon-dark:hover { background-color: var(--maroon-dark); }
+        .border-maroon { border-color: var(--maroon); }
+        .bg-maroon-light { background-color: var(--maroon-light); }
+
+        .challan-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px dotted #d1a3a3;
+            outline: none;
+            width: 100%;
+            padding: 2px 4px;
+            font-size: 0.875rem;
+            color: #111827;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .challan-input:focus {
+            background-color: #fffbeb;
+            border-bottom: 1px solid var(--maroon);
+        }
+        .table-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            width: 100%;
+            height: 100%;
+            padding: 4px 6px;
+            font-size: 0.85rem;
+            color: #111827;
+        }
+        .table-input:focus {
+            background-color: #fffbeb;
+        }
+
+        .challan-sheet {
+            background: #ffffff;
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            border: 1px solid #e5e7eb;
+            position: relative;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .challan-sheet {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .challan-input, .table-input, select.table-input, textarea {
+                border-bottom-color: transparent !important;
+                background: transparent !important;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                appearance: none;
+            }
+            input[type="date"]::-webkit-calendar-picker-indicator {
+                display: none !important;
+                -webkit-appearance: none;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="py-4 px-2 sm:px-4">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastBox" class="bg-gray-900 text-white px-5 py-3 rounded-lg shadow-xl flex items-center gap-3 text-sm font-medium">
+            <span id="toastIcon">✓</span>
+            <span id="toastMsg">Saved successfully!</span>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6 border-t-4 border-maroon">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Delete Challan</h3>
+            <p class="text-sm text-gray-600 mb-5" id="confirmText">Are you sure you want to delete this challan?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirm()" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-800">Cancel</button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-maroon hover:bg-maroon-dark text-white">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase Settings Modal -->
+    <div id="firebaseModal" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 border-t-4 border-emerald-600">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <span>☁️</span> Cloud Sync Settings
+                </h3>
+                <button onclick="closeFirebaseModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-gray-600 mb-3 leading-relaxed">
+                Apna <strong>Firebase Config JSON</strong> (<code>anand-seeds-fd22e</code>) yahan pehle se connected hai. Agar kabhi badalna ho to naya config paste karein.
+            </p>
+            <textarea id="firebaseConfigInput" rows="7" placeholder='{
+  "apiKey": "...",
+  "authDomain": "anand-seeds-fd22e.firebaseapp.com",
+  "projectId": "anand-seeds-fd22e",
+  "storageBucket": "anand-seeds-fd22e.firebasestorage.app",
+  "messagingSenderId": "...",
+  "appId": "..."
+}' class="w-full p-3 text-xs font-mono border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 mb-4 bg-gray-50"></textarea>
+            <div class="flex justify-between items-center">
+                <button onclick="clearFirebaseConfig()" class="px-3 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200">Reset Default</button>
+                <div class="flex gap-2">
+                    <button onclick="closeFirebaseModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-800">Cancel</button>
+                    <button onclick="saveFirebaseConfigFromModal()" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Connect &amp; Sync</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP ACTION BAR (Hidden on Print) -->
+    <div class="no-print max-w-[210mm] mx-auto mb-4 bg-white rounded-xl shadow-md border border-gray-200 p-3 sm:p-4 space-y-3">
+        <!-- Row 1: Sync Status & Branding -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-100">
+            <div class="flex items-center gap-2">
+                <button onclick="openFirebaseModal()" id="syncStatusBadge"
+                    class="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 hover:opacity-90 transition cursor-pointer"
+                    title="Click to configure Cloud Sync">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="syncText">Cloud Sync Active</span>
+                </button>
+                <button onclick="openFirebaseModal()" class="text-[11px] font-medium text-gray-500 hover:text-gray-800 underline">
+                    Settings
+                </button>
+            </div>
+            <div class="text-[11px] text-gray-500 font-medium">
+                M/S ANAND SEEDS &bull; Smart Cloud Challan
+            </div>
+        </div>
+
+        <!-- Row 2: Search & Buttons -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 flex-1">
+                <div class="relative flex-1 min-w-[180px]">
+                    <input type="text" id="quickSearch" oninput="filterSavedList()" placeholder="Search Challan No., Customer, Phone..."
+                        class="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-800 focus:border-transparent">
+                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <select id="loadChallanSelect" onchange="loadSelectedDropdown()"
+                    class="py-2 px-3 text-sm border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-800 max-w-[180px]">
+                    <option value="">-- Load Saved --</option>
+                </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="newChallan()" title="New Challan"
+                    class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300 flex items-center gap-1.5 transition">
+                    + NEW
+                </button>
+                <button onclick="saveChallan()" title="Save Challan"
+                    class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5 transition">
+                    SAVE CHALLAN
+                </button>
+                <button onclick="printChallan()" title="Print / Save PDF"
+                    class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm flex items-center gap-1.5 transition">
+                    PRINT / PDF
+                </button>
+                <button onclick="openSignatureModal('authorized')" title="Add or Edit Signatures"
+                    class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-300 transition">
+                    SIGNATURES
+                </button>
+                <button onclick="triggerLogoUpload()" title="Upload Custom Logo"
+                    class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
+                    LOGO
+                </button>
+                <input type="file" id="logoFileInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                <button onclick="confirmDeleteCurrent()" title="Delete Current Challan"
+                    class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition">
+                    DELETE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINTABLE A4 DELIVERY CHALLAN SHEET -->
+    <div id="challanSheet" class="challan-sheet rounded-sm p-5 sm:p-8 flex flex-col justify-between">
+        <div>
+            <div class="h-2 bg-maroon rounded-t-sm -mx-5 -mt-5 sm:-mx-8 sm:-mt-8 mb-5"></div>
+
+            <div class="flex items-center justify-center gap-4 mb-5">
+                <div class="h-0.5 bg-maroon flex-1"></div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-widest text-maroon uppercase">Delivery Challan</h1>
+                <div class="h-0.5 bg-maroon flex-1"></div>
+            </div>
+
+            <!-- Header Section -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-5 items-start">
+                <div class="md:col-span-7 flex gap-3.5 items-start">
+                    <div id="logoContainer" onclick="triggerLogoUpload()" title="Click to upload logo"
+                        class="w-20 h-20 flex-shrink-0 rounded-xl border-2 border-maroon flex items-center justify-center overflow-hidden bg-white cursor-pointer hover:opacity-90 transition">
+                        <svg id="defaultLogoSvg" viewBox="0 0 100 100" class="w-16 h-16">
+                            <rect x="6" y="6" width="88" height="88" rx="18" fill="none" stroke="#8B1A1A" stroke-width="5"/>
+                            <text x="50" y="65" font-family="Georgia, serif" font-size="48" font-weight="bold" fill="#8B1A1A" text-anchor="middle">AS</text>
+                        </svg>
+                        <img id="customLogoImg" src="" alt="Logo" class="w-full h-full object-contain hidden">
+                    </div>
+
+                    <div class="leading-snug">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-maroon tracking-tight">M/S ANAND SEEDS</h2>
+                        <p class="text-[11px] font-semibold text-gray-700 mb-1.5">Wholesale Dealers in: Seeds, Pesticides, Fertilizers &amp; Agri Equipment</p>
+                        <div class="text-xs text-gray-800 space-y-0.5">
+                            <p class="flex items-start gap-1.5">
+                                <span class="text-maroon font-bold">📍</span>
+                                <span>2nd Floor, Anideep Complex, Opp. Maharaja Hotel, Radium Road, Ranchi</span>
+                            </p>
+                            <p class="flex items-center gap-1.5">
+                                <span class="text-maroon font-bold">📞</span>
+                                <span>9470145060, 9471549923, 7992449156</span>
+                            </p>
+                            <p class="flex items-center gap-1.5">
+                                <span class="text-maroon font-bold">✉️</span>
+                                <span>anandseeds2009@gmail.com</span>
+                            </p>
+                            <p class="font-bold text-maroon mt-1 text-xs tracking-wide">
+                                GSTIN : <span class="text-gray-900">20APIPJ9985L1ZA</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Challan Meta Box -->
+                <div class="md:col-span-5 border-2 border-maroon rounded-lg p-3 bg-maroon-light/40 space-y-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <label class="font-bold text-maroon w-28 flex-shrink-0">Challan No. :</label>
+                        <input type="text" id="challanNo" class="challan-input font-bold text-gray-900" value="AS-0001">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="font-bold text-maroon w-28 flex-shrink-0">Date :</label>
+                        <input type="date" id="challanDate" class="challan-input font-medium">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="font-bold text-maroon w-28 flex-shrink-0">Order No. :</label>
+                        <input type="text" id="orderNo" class="challan-input" placeholder="e.g. ORD-101">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="font-bold text-maroon w-28 flex-shrink-0">Transport Mode :</label>
+                        <input type="text" id="transportMode" class="challan-input" placeholder="By Road / Self">
+                    </div>
+                    <div class="flex items-center gap-2 pt-1 border-t border-red-200">
+                        <label class="font-bold text-maroon w-28 flex-shrink-0">GST Type :</label>
+                        <select id="gstType" onchange="calculateTotals()" class="challan-input font-semibold text-maroon bg-transparent cursor-pointer">
+                            <option value="CGST+SGST">CGST + SGST (Intra-State)</option>
+                            <option value="IGST">IGST (Inter-State)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Details -->
+            <div class="border-2 border-maroon rounded-lg p-3 mb-4 grid grid-cols-1 sm:grid-cols-12 gap-x-4 gap-y-2 text-xs">
+                <div class="sm:col-span-7 flex items-center gap-2">
+                    <label class="font-bold text-maroon w-32 flex-shrink-0">Customer Name :</label>
+                    <input type="text" id="customerName" class="challan-input font-semibold text-sm" placeholder="Enter Customer / Party Name">
+                </div>
+                <div class="sm:col-span-5 flex items-center gap-2">
+                    <label class="font-bold text-maroon w-24 flex-shrink-0">Contact No. :</label>
+                    <input type="tel" id="customerPhone" class="challan-input font-medium" placeholder="Mobile Number">
+                </div>
+                <div class="sm:col-span-12 flex items-center gap-2">
+                    <label class="font-bold text-maroon w-32 flex-shrink-0">Delivery Address :</label>
+                    <input type="text" id="customerAddress" class="challan-input" placeholder="Village / Area, City, District, State">
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="border-2 border-maroon rounded-lg overflow-hidden mb-3">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-maroon text-white uppercase tracking-wider text-[11px]">
+                            <th class="py-2 px-1 border-r border-red-700 w-10 text-center">Sr. No.</th>
+                            <th class="py-2 px-2 border-r border-red-700 text-left">Description of Goods</th>
+                            <th class="py-2 px-1 border-r border-red-700 w-16 text-center">Qty.</th>
+                            <th class="py-2 px-2 border-r border-red-700 w-24 text-right">Rate (₹)</th>
+                            <th class="py-2 px-1 border-r border-red-700 w-16 text-center">GST %</th>
+                            <th class="py-2 px-2 w-28 text-right">Amount (₹)</th>
+                            <th class="no-print py-2 px-1 w-7 bg-maroon-dark"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody" class="divide-y divide-red-200"></tbody>
+                    <tfoot>
+                        <tr class="border-t-2 border-maroon bg-maroon-light/30 font-semibold">
+                            <td colspan="4" class="py-1.5 px-3 text-right text-gray-700">Sub Total (Taxable Value)</td>
+                            <td class="border-r border-red-200"></td>
+                            <td id="subTotalDisplay" class="py-1.5 px-2 text-right font-bold text-gray-900">0.00</td>
+                            <td class="no-print"></td>
+                        </tr>
+                        <tr id="cgstRow" class="border-t border-red-200 bg-maroon-light/20 text-gray-700">
+                            <td colspan="4" class="py-1 px-3 text-right font-medium">CGST</td>
+                            <td class="border-r border-red-200 text-center text-[10px] text-gray-500">Auto</td>
+                            <td id="cgstDisplay" class="py-1 px-2 text-right font-semibold">0.00</td>
+                            <td class="no-print"></td>
+                        </tr>
+                        <tr id="sgstRow" class="border-t border-red-200 bg-maroon-light/20 text-gray-700">
+                            <td colspan="4" class="py-1 px-3 text-right font-medium">SGST</td>
+                            <td class="border-r border-red-200 text-center text-[10px] text-gray-500">Auto</td>
+                            <td id="sgstDisplay" class="py-1 px-2 text-right font-semibold">0.00</td>
+                            <td class="no-print"></td>
+                        </tr>
+                        <tr id="igstRow" class="border-t border-red-200 bg-maroon-light/20 text-gray-700 hidden">
+                            <td colspan="4" class="py-1 px-3 text-right font-medium">IGST</td>
+                            <td class="border-r border-red-200 text-center text-[10px] text-gray-500">Auto</td>
+                            <td id="igstDisplay" class="py-1 px-2 text-right font-semibold">0.00</td>
+                            <td class="no-print"></td>
+                        </tr>
+                        <tr class="border-t-2 border-maroon bg-maroon text-white font-bold text-sm">
+                            <td colspan="4" class="py-2 px-3 text-right uppercase tracking-wide">Grand Total (Incl. GST) ₹</td>
+                            <td class="border-r border-red-700"></td>
+                            <td id="grandTotalDisplay" class="py-2 px-2 text-right">0.00</td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="no-print flex justify-between items-center mb-4">
+                <button onclick="addRow()" class="text-xs font-semibold text-maroon hover:text-red-900 flex items-center gap-1 bg-maroon-light px-3 py-1.5 rounded-md border border-red-200 transition">
+                    + Add Item Row
+                </button>
+                <span class="text-[11px] text-gray-500">Total Qty: <strong id="totalQtyDisplay">0</strong></span>
+            </div>
+
+            <!-- Vehicle Details & Remarks -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-5">
+                <div class="md:col-span-6 border-2 border-maroon rounded-lg overflow-hidden">
+                    <div class="bg-maroon text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5">Vehicle Details</div>
+                    <div class="p-3 space-y-1.5 text-xs">
+                        <div class="flex items-center gap-2">
+                            <label class="font-bold text-maroon w-28 flex-shrink-0">Vehicle No. :</label>
+                            <input type="text" id="vehicleNo" class="challan-input uppercase" placeholder="JH-01-XX-0000">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="font-bold text-maroon w-28 flex-shrink-0">Driver Name :</label>
+                            <input type="text" id="driverName" class="challan-input" placeholder="Driver Name">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="font-bold text-maroon w-28 flex-shrink-0">Transporter :</label>
+                            <input type="text" id="transporter" class="challan-input" placeholder="Transport Company">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="font-bold text-maroon w-28 flex-shrink-0">Delivery Date :</label>
+                            <input type="date" id="deliveryDate" class="challan-input">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-6 border-2 border-maroon rounded-lg overflow-hidden flex flex-col">
+                    <div class="bg-maroon text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5">Remarks</div>
+                    <textarea id="remarks" rows="4" class="w-full flex-1 p-3 text-xs outline-none resize-none bg-transparent" placeholder="Enter any special notes, batch details, or delivery instructions..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Declaration & Signatures -->
+        <div>
+            <p class="text-[11px] text-gray-700 mb-4 italic">
+                <strong class="text-maroon not-italic">Declaration :</strong> We declare that the above goods are delivered in good condition and are subject to the terms &amp; conditions mentioned. Subject to Ranchi jurisdiction only.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end mb-4">
+                <div class="md:col-span-8 border border-maroon rounded-lg grid grid-cols-3 divide-x divide-maroon text-center text-[11px]">
+                    <div onclick="openSignatureModal('prepared')" title="Click to add/edit Prepared By signature"
+                        class="p-2 flex flex-col justify-end cursor-pointer hover:bg-red-50/40 transition group min-h-[76px]">
+                        <div class="h-10 flex items-center justify-center mb-1">
+                            <img id="sigImg-prepared" src="" alt="" class="max-h-10 max-w-full object-contain hidden">
+                            <span id="sigPlaceholder-prepared" class="no-print text-[9px] text-gray-400 border border-dashed border-gray-300 rounded px-1.5 py-0.5 group-hover:border-maroon group-hover:text-maroon">+ Add Sign</span>
+                        </div>
+                        <span class="font-bold text-maroon">Prepared By</span>
+                        <span class="text-[10px] text-gray-500">(Signature)</span>
+                    </div>
+                    <div onclick="openSignatureModal('checked')" title="Click to add/edit Checked By signature"
+                        class="p-2 flex flex-col justify-end cursor-pointer hover:bg-red-50/40 transition group min-h-[76px]">
+                        <div class="h-10 flex items-center justify-center mb-1">
+                            <img id="sigImg-checked" src="" alt="" class="max-h-10 max-w-full object-contain hidden">
+                            <span id="sigPlaceholder-checked" class="no-print text-[9px] text-gray-400 border border-dashed border-gray-300 rounded px-1.5 py-0.5 group-hover:border-maroon group-hover:text-maroon">+ Add Sign</span>
+                        </div>
+                        <span class="font-bold text-maroon">Checked By</span>
+                        <span class="text-[10px] text-gray-500">(Signature)</span>
+                    </div>
+                    <div onclick="openSignatureModal('received')" title="Click to add/edit Received By signature"
+                        class="p-2 flex flex-col justify-end cursor-pointer hover:bg-red-50/40 transition group min-h-[76px]">
+                        <div class="h-10 flex items-center justify-center mb-1">
+                            <img id="sigImg-received" src="" alt="" class="max-h-10 max-w-full object-contain hidden">
+                            <span id="sigPlaceholder-received" class="no-print text-[9px] text-gray-400 border border-dashed border-gray-300 rounded px-1.5 py-0.5 group-hover:border-maroon group-hover:text-maroon">+ Add Sign</span>
+                        </div>
+                        <span class="font-bold text-maroon">Received By</span>
+                        <span class="text-[10px] text-gray-500">(Signature &amp; Seal)</span>
+                    </div>
+                </div>
+
+                <div class="md:col-span-4 text-center md:text-right pt-2 flex flex-col justify-end">
+                    <p class="text-xs font-extrabold text-maroon mb-1">For M/S ANAND SEEDS</p>
+                    <div onclick="openSignatureModal('authorized')" title="Click to add/edit Authorized Signatory signature"
+                        class="h-14 w-44 ml-auto mr-auto md:mr-0 flex items-end justify-center cursor-pointer hover:bg-red-50/40 rounded transition group pb-1">
+                        <img id="sigImg-authorized" src="" alt="" class="max-h-14 max-w-full object-contain hidden">
+                        <span id="sigPlaceholder-authorized" class="no-print text-[10px] text-gray-400 border border-dashed border-gray-300 rounded px-2 py-1 group-hover:border-maroon group-hover:text-maroon">+ Add Signature</span>
+                    </div>
+                    <div class="border-t border-maroon w-44 ml-auto mr-auto md:mr-0 pt-1">
+                        <span class="text-[11px] font-bold text-gray-800">Authorized Signatory</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signature Modal (Hidden on Print) -->
+    <div id="signatureModal" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-5 border-t-4 border-maroon">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-gray-900">Manage Signature</h3>
+                <button onclick="closeSignatureModal()" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <!-- Role Selector -->
+            <div class="mb-3">
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Select Signature Field</label>
+                <select id="sigRoleSelect" onchange="switchSigRole(this.value)"
+                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 font-medium focus:outline-none focus:ring-2 focus:ring-red-800">
+                    <option value="authorized">Authorized Signatory (For M/S ANAND SEEDS)</option>
+                    <option value="prepared">Prepared By</option>
+                    <option value="checked">Checked By</option>
+                    <option value="received">Received By</option>
+                </select>
+            </div>
+
+            <!-- Draw / Upload Tabs -->
+            <div class="flex border-b border-gray-200 mb-3 text-xs font-semibold">
+                <button id="sigTabDraw" onclick="setSigTab('draw')" class="flex-1 py-2 border-b-2 border-maroon text-maroon">Draw Signature</button>
+                <button id="sigTabUpload" onclick="setSigTab('upload')" class="flex-1 py-2 border-b-2 border-transparent text-gray-500 hover:text-gray-800">Upload Image</button>
+            </div>
+
+            <!-- Draw Panel -->
+            <div id="sigDrawPanel">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg bg-white overflow-hidden mb-2 touch-none">
+                    <canvas id="signatureCanvas" class="w-full h-40 block cursor-crosshair bg-white"></canvas>
+                </div>
+                <div class="flex items-center justify-between text-xs mb-3">
+                    <span class="text-gray-400">Draw with mouse or finger</span>
+                    <div class="flex gap-2">
+                        <button onclick="undoSignatureStroke()" class="px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium">Undo</button>
+                        <button onclick="clearSignatureCanvas()" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 font-medium">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Panel -->
+            <div id="sigUploadPanel" class="hidden">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-gray-50 mb-3">
+                    <input type="file" id="sigFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleSigFileUpload(event)">
+                    <button onclick="document.getElementById('sigFileInput').click()"
+                        class="px-4 py-2 rounded-lg bg-white border border-gray-300 shadow-sm text-xs font-semibold text-gray-800 hover:bg-gray-100 mb-2">
+                        Choose PNG / JPG Signature
+                    </button>
+                    <p class="text-[11px] text-gray-500">White or transparent background recommended</p>
+                    <div id="sigUploadPreviewWrap" class="mt-3 hidden">
+                        <img id="sigUploadPreview" src="" alt="Preview" class="max-h-24 mx-auto border border-gray-200 rounded bg-white p-1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                <button onclick="removeCurrentRoleSignature()" class="px-3 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200">Remove Sign</button>
+                <div class="flex gap-2">
+                    <button onclick="closeSignatureModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-800">Cancel</button>
+                    <button onclick="applySignatureFromModal()" class="px-4 py-2 rounded-lg text-sm font-semibold bg-maroon hover:bg-maroon-dark text-white">Apply Signature</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAVED CHALLANS REGISTER -->
+    <div class="no-print max-w-[210mm] mx-auto mt-6 bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
+                <span>📋 Saved Challans Register</span>
+                <span id="savedCountBadge" class="bg-maroon text-white text-[11px] px-2 py-0.5 rounded-full">0</span>
+            </h3>
+            <span class="text-xs text-gray-500">Click any row to load &amp; edit</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-gray-100 text-gray-600 uppercase text-[10px] border-b border-gray-200">
+                    <tr>
+                        <th class="py-2.5 px-3">Challan No.</th>
+                        <th class="py-2.5 px-3">Date</th>
+                        <th class="py-2.5 px-3">Customer Name</th>
+                        <th class="py-2.5 px-3">Phone</th>
+                        <th class="py-2.5 px-3">GST Type</th>
+                        <th class="py-2.5 px-3 text-right">Grand Total (₹)</th>
+                        <th class="py-2.5 px-3 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="savedRegisterBody" class="divide-y divide-gray-100">
+                    <tr>
+                        <td colspan="7" class="py-6 text-center text-gray-400">No saved challans yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Firebase SDK + App Logic (no anonymous auth required) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Built-in Firebase Config for anand-seeds-fd22e
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBes4vlae9Gi1CxCiRBFd6yiARXb6keOSs",
+            authDomain: "anand-seeds-fd22e.firebaseapp.com",
+            projectId: "anand-seeds-fd22e",
+            storageBucket: "anand-seeds-fd22e.firebasestorage.app",
+            messagingSenderId: "1071929497163",
+            appId: "1:1071929497163:web:0a122646d448b257029fce"
+        };
+
+        const appId = 'anand-seeds-challan';
+        const CONFIG_KEY = 'anand_seeds_firebase_config';
+        const LOGO_KEY = 'anand_seeds_custom_logo';
+        const AUTH_SIG_KEY = 'anand_seeds_authorized_signature';
+        const FALLBACK_STORAGE_KEY = 'anand_seeds_challans_local_backup';
+
+        let db = null;
+        let isCloudMode = false;
+        let unsubscribeSnapshot = null;
+        let savedChallans = [];
+        let pendingDeleteNo = null;
+
+        // Signature State
+        let signatures = {
+            authorized: '',
+            prepared: '',
+            checked: '',
+            received: ''
+        };
+        let activeSigRole = 'authorized';
+        let activeSigTab = 'draw';
+        let uploadedSigDataUrl = '';
+        let sigStrokes = [];
+        let currentStroke = null;
+        let isDrawingSig = false;
+
+        // Expose functions to global window for inline HTML handlers
+        window.addRow = addRow;
+        window.removeRow = removeRow;
+        window.calculateTotals = calculateTotals;
+        window.saveChallan = saveChallan;
+        window.newChallan = newChallan;
+        window.loadChallanByNo = loadChallanByNo;
+        window.loadSelectedDropdown = loadSelectedDropdown;
+        window.printChallan = () => window.print();
+        window.confirmDeleteCurrent = confirmDeleteCurrent;
+        window.openDeleteModal = openDeleteModal;
+        window.closeConfirm = closeConfirm;
+        window.filterSavedList = filterSavedList;
+        window.triggerLogoUpload = () => document.getElementById('logoFileInput').click();
+        window.handleLogoUpload = handleLogoUpload;
+        window.openFirebaseModal = openFirebaseModal;
+        window.closeFirebaseModal = closeFirebaseModal;
+        window.saveFirebaseConfigFromModal = saveFirebaseConfigFromModal;
+        window.clearFirebaseConfig = clearFirebaseConfig;
+        window.openSignatureModal = openSignatureModal;
+        window.closeSignatureModal = closeSignatureModal;
+        window.switchSigRole = switchSigRole;
+        window.setSigTab = setSigTab;
+        window.undoSignatureStroke = undoSignatureStroke;
+        window.clearSignatureCanvas = clearSignatureCanvas;
+        window.handleSigFileUpload = handleSigFileUpload;
+        window.removeCurrentRoleSignature = removeCurrentRoleSignature;
+        window.applySignatureFromModal = applySignatureFromModal;
+
+        // Status Badge Helper
+        function setSyncStatus(mode, text) {
+            const badge = document.getElementById('syncStatusBadge');
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncText');
+            label.textContent = text;
+
+            if (mode === 'connected') {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 hover:opacity-90 transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            } else if (mode === 'saving') {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-blue-50 text-blue-800 border border-blue-200 hover:opacity-90 transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-ping';
+            } else {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200 hover:opacity-90 transition cursor-pointer';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+            }
+        }
+
+        // Resolve Firebase Config (user override OR built-in default)
+        function getResolvedFirebaseConfig() {
+            const saved = localStorage.getItem(CONFIG_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.apiKey && parsed.projectId) return parsed;
+                } catch (e) {}
+            }
+            return DEFAULT_FIREBASE_CONFIG;
+        }
+
+        // Initialize Firebase Cloud Sync (with seamless localStorage fallback)
+        async function initCloudSync() {
+            if (unsubscribeSnapshot) {
+                unsubscribeSnapshot();
+                unsubscribeSnapshot = null;
+            }
+            loadFallbackData();
+            renderSavedUI();
+
+            const config = getResolvedFirebaseConfig();
+
+            try {
+                setSyncStatus('saving', 'Connecting to Cloud...');
+                const app = initializeApp(config, 'anand-seeds-app-' + Date.now());
+                db = getFirestore(app);
+
+                isCloudMode = true;
+                setSyncStatus('connected', 'Cloud Sync Active');
+
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'anand_seeds_challans');
+                unsubscribeSnapshot = onSnapshot(colRef, (snapshot) => {
+                    const list = [];
+                    snapshot.forEach((d) => {
+                        list.push({ id: d.id, ...d.data() });
+                    });
+                    list.sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+                    savedChallans = list;
+                    try { localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(savedChallans)); } catch (e) {}
+                    setSyncStatus('connected', 'Cloud Sync Active');
+                    renderSavedUI(document.getElementById('quickSearch').value.trim().toLowerCase());
+                }, (err) => {
+                    console.warn('Firestore listener fallback:', err);
+                    setSyncStatus('offline', 'Offline Local Mode');
+                    isCloudMode = false;
+                    loadFallbackData();
+                    renderSavedUI();
+                });
+            } catch (err) {
+                console.warn('Firebase init fallback:', err);
+                isCloudMode = false;
+                setSyncStatus('offline', 'Offline Local Mode');
+                loadFallbackData();
+                renderSavedUI();
+            }
+        }
+
+        function loadFallbackData() {
+            try {
+                const raw = localStorage.getItem(FALLBACK_STORAGE_KEY);
+                savedChallans = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                savedChallans = [];
+            }
+        }
+
+        // Save Challan (Cloud + LocalStorage Fallback)
+        async function saveChallan() {
+            const data = getFormData();
+            if (!data.challanNo) {
+                showToast('Please enter a Challan No.!', 'error');
+                return;
+            }
+            const docId = data.challanNo.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            if (isCloudMode && db) {
+                try {
+                    setSyncStatus('saving', 'Saving to Cloud...');
+                    saveLocalOnly(data);
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'anand_seeds_challans', docId);
+                    await setDoc(docRef, data);
+                    setSyncStatus('connected', 'Cloud Sync Active');
+                    showToast(`Challan ${data.challanNo} synced to Cloud!`, 'success');
+                } catch (err) {
+                    console.warn('Cloud save error:', err);
+                    setSyncStatus('offline', 'Sync Failed - Saved Locally');
+                    showToast(`Saved locally (${data.challanNo})`, 'info');
+                }
+            } else {
+                saveLocalOnly(data);
+                showToast(`Challan ${data.challanNo} saved locally!`, 'success');
+            }
+        }
+
+        function saveLocalOnly(data) {
+            const idx = savedChallans.findIndex(c => c.challanNo.toLowerCase() === data.challanNo.toLowerCase());
+            if (idx >= 0) savedChallans[idx] = data;
+            else savedChallans.unshift(data);
+            try { localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(savedChallans)); } catch (e) {}
+            renderSavedUI(document.getElementById('quickSearch').value.trim().toLowerCase());
+        }
+
+        async function executeDelete() {
+            if (!pendingDeleteNo) return;
+            const targetNo = pendingDeleteNo;
+            const docId = targetNo.replace(/[^a-zA-Z0-9_-]/g, '_');
+            closeConfirm();
+
+            savedChallans = savedChallans.filter(c => c.challanNo !== targetNo);
+            try { localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(savedChallans)); } catch (e) {}
+            renderSavedUI(document.getElementById('quickSearch').value.trim().toLowerCase());
+
+            if (isCloudMode && db) {
+                try {
+                    setSyncStatus('saving', 'Deleting...');
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'anand_seeds_challans', docId);
+                    await deleteDoc(docRef);
+                    setSyncStatus('connected', 'Cloud Sync Active');
+                    showToast(`Deleted ${targetNo} from Cloud`, 'info');
+                } catch (err) {
+                    console.warn('Delete error:', err);
+                    showToast(`Deleted ${targetNo} locally`, 'info');
+                }
+            } else {
+                showToast(`Deleted ${targetNo}`, 'info');
+            }
+
+            if (document.getElementById('challanNo').value.trim() === targetNo) {
+                newChallan();
+            }
+        }
+
+        // Settings Modal
+        function openFirebaseModal() {
+            const existing = localStorage.getItem(CONFIG_KEY) || JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+            document.getElementById('firebaseConfigInput').value = existing;
+            const modal = document.getElementById('firebaseModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeFirebaseModal() {
+            const modal = document.getElementById('firebaseModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveFirebaseConfigFromModal() {
+            const raw = document.getElementById('firebaseConfigInput').value.trim();
+            if (!raw) {
+                showToast('Please paste valid JSON config.', 'error');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('Config must include apiKey and projectId.', 'error');
+                    return;
+                }
+                localStorage.setItem(CONFIG_KEY, JSON.stringify(parsed));
+                closeFirebaseModal();
+                showToast('Connecting to Firebase...', 'info');
+                initCloudSync();
+            } catch (e) {
+                showToast('Invalid JSON format! Check quotes & commas.', 'error');
+            }
+        }
+
+        function clearFirebaseConfig() {
+            localStorage.removeItem(CONFIG_KEY);
+            closeFirebaseModal();
+            showToast('Reset to built-in Firebase config.', 'info');
+            initCloudSync();
+        }
+
+        // Standard UI Helpers
+        function setTodayDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('challanDate').value = today;
+            document.getElementById('deliveryDate').value = today;
+        }
+
+        function renderDefaultRows(count, itemsData = []) {
+            const tbody = document.getElementById('itemsBody');
+            tbody.innerHTML = '';
+            const totalRows = Math.max(count, itemsData.length);
+            for (let i = 0; i < totalRows; i++) {
+                addRow(itemsData[i] || { desc: '', qty: '', rate: '', gst: '0' });
+            }
+        }
+
+        function addRow(item = { desc: '', qty: '', rate: '', gst: '0' }) {
+            const tbody = document.getElementById('itemsBody');
+            const sr = tbody.children.length + 1;
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-red-50/30 transition h-8';
+            tr.innerHTML = `
+                <td class="border-r border-red-200 text-center font-semibold text-gray-600 sr-col">${sr}</td>
+                <td class="border-r border-red-200 p-0">
+                    <input type="text" class="table-input item-desc" value="${escapeHtml(item.desc || '')}">
+                </td>
+                <td class="border-r border-red-200 p-0">
+                    <input type="number" min="0" step="any" oninput="calculateTotals()" class="table-input text-center item-qty" value="${item.qty ?? ''}">
+                </td>
+                <td class="border-r border-red-200 p-0">
+                    <input type="number" min="0" step="any" oninput="calculateTotals()" class="table-input text-right item-rate" value="${item.rate ?? ''}">
+                </td>
+                <td class="border-r border-red-200 p-0">
+                    <select onchange="calculateTotals()" class="table-input text-center item-gst cursor-pointer">
+                        <option value="0" ${String(item.gst) === '0' ? 'selected' : ''}>0%</option>
+                        <option value="5" ${String(item.gst) === '5' ? 'selected' : ''}>5%</option>
+                        <option value="12" ${String(item.gst) === '12' ? 'selected' : ''}>12%</option>
+                        <option value="18" ${String(item.gst) === '18' ? 'selected' : ''}>18%</option>
+                        <option value="28" ${String(item.gst) === '28' ? 'selected' : ''}>28%</option>
+                    </select>
+                </td>
+                <td class="p-0 px-2 text-right font-semibold text-gray-900 item-amount">0.00</td>
+                <td class="no-print text-center border-l border-red-100">
+                    <button onclick="removeRow(this)" title="Remove row" class="text-gray-300 hover:text-red-600 font-bold text-sm leading-none">&times;</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function removeRow(btn) {
+            const tbody = document.getElementById('itemsBody');
+            if (tbody.children.length <= 1) return;
+            btn.closest('tr').remove();
+            Array.from(tbody.children).forEach((row, idx) => {
+                row.querySelector('.sr-col').textContent = idx + 1;
+            });
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            const rows = document.querySelectorAll('#itemsBody tr');
+            let subTotal = 0, totalGst = 0, totalQty = 0;
+
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const rate = parseFloat(row.querySelector('.item-rate').value) || 0;
+                const gstRate = parseFloat(row.querySelector('.item-gst').value) || 0;
+                const amount = qty * rate;
+                row.querySelector('.item-amount').textContent = amount > 0 ? amount.toFixed(2) : '';
+                subTotal += amount;
+                totalGst += amount * (gstRate / 100);
+                totalQty += qty;
+            });
+
+            const gstType = document.getElementById('gstType').value;
+            let cgst = 0, sgst = 0, igst = 0;
+            if (gstType === 'CGST+SGST') {
+                cgst = totalGst / 2;
+                sgst = totalGst / 2;
+                document.getElementById('cgstRow').classList.remove('hidden');
+                document.getElementById('sgstRow').classList.remove('hidden');
+                document.getElementById('igstRow').classList.add('hidden');
+            } else {
+                igst = totalGst;
+                document.getElementById('cgstRow').classList.add('hidden');
+                document.getElementById('sgstRow').classList.add('hidden');
+                document.getElementById('igstRow').classList.remove('hidden');
+            }
+
+            const grandTotal = subTotal + totalGst;
+            document.getElementById('subTotalDisplay').textContent = formatINR(subTotal);
+            document.getElementById('cgstDisplay').textContent = formatINR(cgst);
+            document.getElementById('sgstDisplay').textContent = formatINR(sgst);
+            document.getElementById('igstDisplay').textContent = formatINR(igst);
+            document.getElementById('grandTotalDisplay').textContent = formatINR(grandTotal);
+            document.getElementById('totalQtyDisplay').textContent = totalQty;
+            return { subTotal, cgst, sgst, igst, totalGst, grandTotal };
+        }
+
+        function formatINR(num) {
+            return (num || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function getFormData() {
+            const totals = calculateTotals();
+            const items = [];
+            document.querySelectorAll('#itemsBody tr').forEach(row => {
+                const desc = row.querySelector('.item-desc').value.trim();
+                const qty = row.querySelector('.item-qty').value;
+                const rate = row.querySelector('.item-rate').value;
+                const gst = row.querySelector('.item-gst').value;
+                if (desc || qty || rate) items.push({ desc, qty, rate, gst });
+            });
+            return {
+                challanNo: document.getElementById('challanNo').value.trim() || 'AS-0001',
+                challanDate: document.getElementById('challanDate').value,
+                orderNo: document.getElementById('orderNo').value.trim(),
+                transportMode: document.getElementById('transportMode').value.trim(),
+                gstType: document.getElementById('gstType').value,
+                customerName: document.getElementById('customerName').value.trim(),
+                customerPhone: document.getElementById('customerPhone').value.trim(),
+                customerAddress: document.getElementById('customerAddress').value.trim(),
+                vehicleNo: document.getElementById('vehicleNo').value.trim(),
+                driverName: document.getElementById('driverName').value.trim(),
+                transporter: document.getElementById('transporter').value.trim(),
+                deliveryDate: document.getElementById('deliveryDate').value,
+                remarks: document.getElementById('remarks').value.trim(),
+                items,
+                subTotal: totals.subTotal,
+                cgst: totals.cgst,
+                sgst: totals.sgst,
+                igst: totals.igst,
+                grandTotal: totals.grandTotal,
+                signatures: { ...signatures },
+                savedAt: new Date().toISOString()
+            };
+        }
+
+        function setNextChallanNo() {
+            let maxNum = 0;
+            savedChallans.forEach(c => {
+                const match = (c.challanNo || '').match(/(\d+)$/);
+                if (match) {
+                    const num = parseInt(match[1], 10);
+                    if (num > maxNum) maxNum = num;
+                }
+            });
+            document.getElementById('challanNo').value = 'AS-' + String(maxNum + 1).padStart(4, '0');
+        }
+
+        function newChallan() {
+            document.getElementById('orderNo').value = '';
+            document.getElementById('transportMode').value = '';
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerPhone').value = '';
+            document.getElementById('customerAddress').value = '';
+            document.getElementById('vehicleNo').value = '';
+            document.getElementById('driverName').value = '';
+            document.getElementById('transporter').value = '';
+            document.getElementById('remarks').value = '';
+            document.getElementById('gstType').value = 'CGST+SGST';
+            setTodayDates();
+            renderDefaultRows(10);
+            setNextChallanNo();
+            calculateTotals();
+            signatures = {
+                authorized: localStorage.getItem(AUTH_SIG_KEY) || '',
+                prepared: '',
+                checked: '',
+                received: ''
+            };
+            renderAllSignatures();
+            document.getElementById('loadChallanSelect').value = '';
+            showToast('Ready for new challan!', 'info');
+        }
+
+        function loadChallanByNo(challanNo) {
+            const c = savedChallans.find(x => x.challanNo === challanNo);
+            if (!c) return;
+            document.getElementById('challanNo').value = c.challanNo || '';
+            document.getElementById('challanDate').value = c.challanDate || '';
+            document.getElementById('orderNo').value = c.orderNo || '';
+            document.getElementById('transportMode').value = c.transportMode || '';
+            document.getElementById('gstType').value = c.gstType || 'CGST+SGST';
+            document.getElementById('customerName').value = c.customerName || '';
+            document.getElementById('customerPhone').value = c.customerPhone || '';
+            document.getElementById('customerAddress').value = c.customerAddress || '';
+            document.getElementById('vehicleNo').value = c.vehicleNo || '';
+            document.getElementById('driverName').value = c.driverName || '';
+            document.getElementById('transporter').value = c.transporter || '';
+            document.getElementById('deliveryDate').value = c.deliveryDate || '';
+            document.getElementById('remarks').value = c.remarks || '';
+            renderDefaultRows(10, c.items || []);
+            calculateTotals();
+            if (c.signatures) {
+                signatures = {
+                    authorized: c.signatures.authorized || localStorage.getItem(AUTH_SIG_KEY) || '',
+                    prepared: c.signatures.prepared || '',
+                    checked: c.signatures.checked || '',
+                    received: c.signatures.received || ''
+                };
+            } else {
+                signatures = {
+                    authorized: localStorage.getItem(AUTH_SIG_KEY) || '',
+                    prepared: '',
+                    checked: '',
+                    received: ''
+                };
+            }
+            renderAllSignatures();
+            document.getElementById('loadChallanSelect').value = c.challanNo;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Loaded ${c.challanNo}`, 'info');
+        }
+
+        function loadSelectedDropdown() {
+            const val = document.getElementById('loadChallanSelect').value;
+            if (val) loadChallanByNo(val);
+        }
+
+        function confirmDeleteCurrent() {
+            const no = document.getElementById('challanNo').value.trim();
+            if (!savedChallans.some(c => c.challanNo === no)) {
+                showToast('This challan is not saved yet.', 'error');
+                return;
+            }
+            openDeleteModal(no);
+        }
+
+        function openDeleteModal(challanNo) {
+            pendingDeleteNo = challanNo;
+            document.getElementById('confirmText').textContent = `Permanently delete Challan ${challanNo}?`;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('confirmOkBtn').onclick = executeDelete;
+        }
+
+        function closeConfirm() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingDeleteNo = null;
+        }
+
+        function filterSavedList() {
+            renderSavedUI(document.getElementById('quickSearch').value.trim().toLowerCase());
+        }
+
+        function renderSavedUI(query = '') {
+            const select = document.getElementById('loadChallanSelect');
+            const tbody = document.getElementById('savedRegisterBody');
+            const badge = document.getElementById('savedCountBadge');
+
+            const filtered = savedChallans.filter(c => {
+                if (!query) return true;
+                return (c.challanNo || '').toLowerCase().includes(query) ||
+                       (c.customerName || '').toLowerCase().includes(query) ||
+                       (c.customerPhone || '').toLowerCase().includes(query);
+            });
+
+            badge.textContent = savedChallans.length;
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">-- Load Saved --</option>';
+            filtered.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.challanNo;
+                opt.textContent = `${c.challanNo} - ${c.customerName || 'Walk-in'}`;
+                select.appendChild(opt);
+            });
+            if (currentVal) select.value = currentVal;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-gray-400">No saved challans found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(c => `
+                <tr class="hover:bg-red-50/40 cursor-pointer transition" onclick="loadChallanByNo('${escapeHtml(c.challanNo)}')">
+                    <td class="py-2.5 px-3 font-bold text-maroon">${escapeHtml(c.challanNo)}</td>
+                    <td class="py-2.5 px-3 text-gray-600">${formatDateDisplay(c.challanDate)}</td>
+                    <td class="py-2.5 px-3 font-medium text-gray-900">${escapeHtml(c.customerName || '-')}</td>
+                    <td class="py-2.5 px-3 text-gray-600">${escapeHtml(c.customerPhone || '-')}</td>
+                    <td class="py-2.5 px-3"><span class="bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded text-[10px] font-semibold">${escapeHtml(c.gstType || 'CGST+SGST')}</span></td>
+                    <td class="py-2.5 px-3 text-right font-bold text-gray-900">₹ ${formatINR(c.grandTotal)}</td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap" onclick="event.stopPropagation()">
+                        <button onclick="loadChallanByNo('${escapeHtml(c.challanNo)}')" class="text-blue-600 hover:text-blue-800 font-semibold text-[11px] px-2 py-1 rounded hover:bg-blue-50 mr-1">Load</button>
+                        <button onclick="openDeleteModal('${escapeHtml(c.challanNo)}')" class="text-red-600 hover:text-red-800 font-semibold text-[11px] px-2 py-1 rounded hover:bg-red-50">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function formatDateDisplay(iso) {
+            if (!iso) return '-';
+            const p = iso.split('-');
+            return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : iso;
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const dataUrl = e.target.result;
+                try { localStorage.setItem(LOGO_KEY, dataUrl); } catch (err) {}
+                applyLogo(dataUrl);
+                showToast('Custom logo updated!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyLogo(dataUrl) {
+            document.getElementById('defaultLogoSvg').classList.add('hidden');
+            const img = document.getElementById('customLogoImg');
+            img.src = dataUrl;
+            img.classList.remove('hidden');
+        }
+
+        // Signature Pad & Management Logic
+        function renderAllSignatures() {
+            ['authorized', 'prepared', 'checked', 'received'].forEach(role => {
+                const img = document.getElementById(`sigImg-${role}`);
+                const ph = document.getElementById(`sigPlaceholder-${role}`);
+                if (!img || !ph) return;
+                if (signatures[role]) {
+                    img.src = signatures[role];
+                    img.classList.remove('hidden');
+                    ph.classList.add('hidden');
+                } else {
+                    img.src = '';
+                    img.classList.add('hidden');
+                    ph.classList.remove('hidden');
+                }
+            });
+        }
+
+        function openSignatureModal(role = 'authorized') {
+            activeSigRole = role;
+            document.getElementById('sigRoleSelect').value = role;
+            uploadedSigDataUrl = '';
+            document.getElementById('sigUploadPreviewWrap').classList.add('hidden');
+            document.getElementById('sigFileInput').value = '';
+            const modal = document.getElementById('signatureModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setSigTab('draw');
+            setTimeout(() => {
+                resizeSignatureCanvas();
+                clearSignatureCanvas();
+            }, 30);
+        }
+
+        function closeSignatureModal() {
+            const modal = document.getElementById('signatureModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchSigRole(role) {
+            activeSigRole = role;
+            clearSignatureCanvas();
+            uploadedSigDataUrl = '';
+            document.getElementById('sigUploadPreviewWrap').classList.add('hidden');
+        }
+
+        function setSigTab(tab) {
+            activeSigTab = tab;
+            const drawBtn = document.getElementById('sigTabDraw');
+            const uploadBtn = document.getElementById('sigTabUpload');
+            const drawPanel = document.getElementById('sigDrawPanel');
+            const uploadPanel = document.getElementById('sigUploadPanel');
+
+            if (tab === 'draw') {
+                drawBtn.className = 'flex-1 py-2 border-b-2 border-maroon text-maroon';
+                uploadBtn.className = 'flex-1 py-2 border-b-2 border-transparent text-gray-500 hover:text-gray-800';
+                drawPanel.classList.remove('hidden');
+                uploadPanel.classList.add('hidden');
+                setTimeout(() => resizeSignatureCanvas(), 20);
+            } else {
+                uploadBtn.className = 'flex-1 py-2 border-b-2 border-maroon text-maroon';
+                drawBtn.className = 'flex-1 py-2 border-b-2 border-transparent text-gray-500 hover:text-gray-800';
+                uploadPanel.classList.remove('hidden');
+                drawPanel.classList.add('hidden');
+            }
+        }
+
+        function resizeSignatureCanvas() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            if (rect.width === 0 || rect.height === 0) return;
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            redrawSignatureStrokes();
+        }
+
+        function redrawSignatureStrokes() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            sigStrokes.forEach(stroke => {
+                if (stroke.length < 2) return;
+                ctx.beginPath();
+                ctx.moveTo(stroke[0].x, stroke[0].y);
+                for (let i = 1; i < stroke.length; i++) {
+                    ctx.lineTo(stroke[i].x, stroke[i].y);
+                }
+                ctx.stroke();
+            });
+        }
+
+        function getCanvasPoint(e, canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function initSignatureCanvasEvents() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+
+            const start = (e) => {
+                e.preventDefault();
+                isDrawingSig = true;
+                currentStroke = [getCanvasPoint(e, canvas)];
+                sigStrokes.push(currentStroke);
+            };
+            const move = (e) => {
+                if (!isDrawingSig || !currentStroke) return;
+                e.preventDefault();
+                currentStroke.push(getCanvasPoint(e, canvas));
+                redrawSignatureStrokes();
+            };
+            const end = () => {
+                isDrawingSig = false;
+                currentStroke = null;
+            };
+
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', move, { passive: false });
+            window.addEventListener('touchend', end);
+        }
+
+        function undoSignatureStroke() {
+            sigStrokes.pop();
+            redrawSignatureStrokes();
+        }
+
+        function clearSignatureCanvas() {
+            sigStrokes = [];
+            redrawSignatureStrokes();
+        }
+
+        function handleSigFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                uploadedSigDataUrl = e.target.result;
+                document.getElementById('sigUploadPreview').src = uploadedSigDataUrl;
+                document.getElementById('sigUploadPreviewWrap').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeCurrentRoleSignature() {
+            signatures[activeSigRole] = '';
+            if (activeSigRole === 'authorized') {
+                try { localStorage.removeItem(AUTH_SIG_KEY); } catch (e) {}
+            }
+            renderAllSignatures();
+            closeSignatureModal();
+            showToast('Signature removed.', 'info');
+        }
+
+        function applySignatureFromModal() {
+            let finalDataUrl = '';
+            if (activeSigTab === 'draw') {
+                if (sigStrokes.length === 0) {
+                    showToast('Please draw a signature first!', 'error');
+                    return;
+                }
+                const canvas = document.getElementById('signatureCanvas');
+                finalDataUrl = canvas.toDataURL('image/png');
+            } else {
+                if (!uploadedSigDataUrl) {
+                    showToast('Please choose a signature image first!', 'error');
+                    return;
+                }
+                finalDataUrl = uploadedSigDataUrl;
+            }
+
+            signatures[activeSigRole] = finalDataUrl;
+            if (activeSigRole === 'authorized') {
+                try { localStorage.setItem(AUTH_SIG_KEY, finalDataUrl); } catch (e) {}
+            }
+            renderAllSignatures();
+            closeSignatureModal();
+            showToast('Signature applied!', 'success');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const box = document.getElementById('toastBox');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMsg').textContent = msg;
+            box.className = 'px-5 py-3 rounded-lg shadow-xl flex items-center gap-3 text-sm font-medium text-white ' +
+                (type === 'error' ? 'bg-red-700' : type === 'info' ? 'bg-gray-800' : 'bg-emerald-700');
+            icon.textContent = type === 'error' ? '⚠' : type === 'info' ? 'ℹ' : '✓';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2600);
+        }
+
+        // Boot App
+        const savedLogo = localStorage.getItem(LOGO_KEY);
+        if (savedLogo) applyLogo(savedLogo);
+        const savedAuthSig = localStorage.getItem(AUTH_SIG_KEY);
+        if (savedAuthSig) signatures.authorized = savedAuthSig;
+        renderAllSignatures();
+        initSignatureCanvasEvents();
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('signatureModal').classList.contains('hidden') && activeSigTab === 'draw') {
+                resizeSignatureCanvas();
+            }
+        });
+        setTodayDates();
+        renderDefaultRows(10);
+        calculateTotals();
+        initCloudSync();
+    </script>
+</body>
+</html>
